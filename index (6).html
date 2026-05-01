@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AS ID SHOP - Premium</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-auth-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;700&display=swap');
+        body { font-family: 'Kanit', sans-serif; background-color: #fcfcfc; }
+        .swiper { width: 100%; border-radius: 1.5rem; }
+        .as-logo { font-weight: 900; letter-spacing: -2px; }
+        .glass { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="text-slate-800">
+
+<div id="userSide">
+    <nav class="sticky top-0 z-40 glass border-b p-4">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div class="as-logo text-3xl text-blue-600">AS <span class="text-slate-800">SHOP</span></div>
+            <div id="userAuthNav" class="hidden flex items-center gap-4">
+                <div class="bg-blue-50 px-4 py-2 rounded-2xl border border-blue-100">
+                    <span class="text-xs text-slate-500 block">เครดิตคงเหลือ</span>
+                    <span class="font-bold text-blue-600"><span id="u_credit">0</span> ฿</span>
+                </div>
+                <button onclick="logout()" class="text-slate-400 hover:text-red-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div id="authSection" class="pt-10 p-6 flex justify-center">
+        <div class="max-w-md w-full bg-white rounded-[2.5rem] p-10 border shadow-sm">
+            <h2 id="authTitle" class="text-3xl font-bold mb-8">ยินดีต้อนรับ</h2>
+            <div class="space-y-4">
+                <input id="email" type="email" placeholder="อีเมล" class="w-full bg-slate-50 p-4 rounded-2xl outline-none focus:ring-2 ring-blue-100">
+                <input id="password" type="password" placeholder="รหัสผ่าน" class="w-full bg-slate-50 p-4 rounded-2xl outline-none focus:ring-2 ring-blue-100">
+                <button onclick="handleAuth()" id="authBtn" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold shadow-lg shadow-blue-200">เข้าสู่ระบบ</button>
+                <p class="text-center text-sm text-slate-400">
+                    <button onclick="toggleAuth()" id="toggleBtn">ยังไม่มีบัญชี? สมัครที่นี่</button>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div id="mainSection" class="hidden max-w-6xl mx-auto p-6 space-y-10">
+        <div class="swiper mySwiper shadow-xl">
+            <div class="swiper-wrapper" id="bannerContainer">
+                </div>
+            <div class="swiper-pagination"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+            <div class="bg-white p-10 rounded-[3rem] border text-center space-y-6">
+                <div id="wheel" class="w-48 h-48 mx-auto bg-slate-50 rounded-full flex items-center justify-center text-7xl border-8 border-white shadow-inner">🎁</div>
+                <div>
+                    <h3 class="text-2xl font-bold">กล่องสุ่มไอดี AS พรีเมียม</h3>
+                    <p class="text-slate-400">ราคาต่อครั้ง <span id="u_price">--</span> บาท</p>
+                </div>
+                <button onclick="startSpin()" id="spinBtn" class="w-full bg-slate-900 text-white py-5 rounded-3xl font-bold text-xl hover:bg-blue-600 transition-colors shadow-xl">กดสุ่มรหัสเลย</button>
+            </div>
+            
+            <div id="resultBox" class="hidden animate-bounce">
+                <div class="bg-gradient-to-br from-blue-600 to-cyan-500 p-8 rounded-[3rem] text-white shadow-2xl relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4 opacity-20 text-6xl italic font-black">AS</div>
+                    <p class="text-sm font-bold opacity-80 mb-2">ยินดีด้วยคุณได้รับไอดี!</p>
+                    <h2 id="winData" class="text-3xl font-mono font-bold break-all">ID:PASS</h2>
+                </div>
+            </div>
+        </div>
+        
+        <div class="text-center pb-10">
+            <button onclick="openAdmin()" class="text-slate-200 hover:text-blue-400 text-xs">ADMIN PANEL</button>
+        </div>
+    </div>
+</div>
+
+<div id="adminSide" class="hidden fixed inset-0 z-50 bg-white overflow-y-auto p-6 md:p-12">
+    <div class="max-w-6xl mx-auto">
+        <div class="flex justify-between items-center mb-12">
+            <h1 class="text-4xl font-black italic">AS DASHBOARD</h1>
+            <button onclick="closeAdmin()" class="bg-slate-100 px-6 py-2 rounded-2xl font-bold">กลับหน้าบ้าน</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
+            <div class="lg:col-span-2 space-y-6">
+                <div class="bg-white border p-8 rounded-[2rem]">
+                    <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
+                        <span class="w-2 h-8 bg-blue-600 rounded-full"></span> รายชื่อผู้เล่นทั้งหมด
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead><tr class="text-slate-400 text-sm border-b"><th class="pb-4">Email</th><th class="pb-4">Credit</th><th class="pb-4 text-right">Action</th></tr></thead>
+                            <tbody id="adminUserList" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white border p-8 rounded-[2rem]">
+                    <h3 class="text-xl font-bold mb-6">🖼️ ปรับแต่งป้ายโฆษณา (Banner)</h3>
+                    <div class="flex gap-4 mb-4">
+                        <input id="bannerUrl" type="text" placeholder="ใส่ลิงก์รูปภาพ (1200x400)" class="flex-1 bg-slate-50 p-4 rounded-2xl border-none outline-none">
+                        <button onclick="addBanner()" class="bg-blue-600 text-white px-8 rounded-2xl font-bold">เพิ่มป้าย</button>
+                    </div>
+                    <div id="adminBannerList" class="grid grid-cols-2 md:grid-cols-3 gap-4"></div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="bg-slate-900 text-white p-8 rounded-[2.5rem]">
+                    <h3 class="font-bold mb-6">⚙️ ตั้งค่าร้านค้า</h3>
+                    <div class="space-y-4">
+                        <label class="text-xs text-slate-400">ราคาต่อการสุ่ม</label>
+                        <input id="setPrice" type="number" class="w-full bg-slate-800 p-4 rounded-2xl outline-none">
+                        <label class="text-xs text-slate-400">รหัส Admin ใหม่</label>
+                        <input id="setPass" type="text" class="w-full bg-slate-800 p-4 rounded-2xl outline-none">
+                        <button onclick="saveSettings()" class="w-full bg-blue-600 py-4 rounded-2xl font-bold mt-4">บันทึกทั้งหมด</button>
+                    </div>
+                </div>
+
+                <div class="bg-white border p-8 rounded-[2.5rem]">
+                    <h3 class="font-bold mb-6 text-green-600">📦 เติมของลงคลัง</h3>
+                    <div class="space-y-4">
+                        <input id="newAcc" type="text" placeholder="User:Pass" class="w-full bg-slate-50 p-4 rounded-2xl outline-none">
+                        <input id="newChance" type="number" placeholder="โอกาสออก (%)" class="w-full bg-slate-50 p-4 rounded-2xl outline-none">
+                        <button onclick="addStock()" class="w-full bg-green-500 text-white py-4 rounded-2xl font-bold shadow-lg shadow-green-100">เพิ่มไอดี</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- [CONFIG FIREBASE] ---
+    const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_PROJECT.firebaseapp.com",
+        databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+        projectId: "YOUR_PROJECT",
+        storageBucket: "YOUR_PROJECT.appspot.com",
+        messagingSenderId: "SENDER_ID",
+        appId: "APP_ID"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const auth = firebase.auth();
+
+    let isLogin = true;
+    let shopData = { price: 129, adminPass: "1234" };
+    let userList = {};
+    let stocks = [];
+
+    // --- [AUTH LOGIC] ---
+    function toggleAuth() {
+        isLogin = !isLogin;
+        document.getElementById('authTitle').innerText = isLogin ? "เข้าสู่ระบบ" : "สมัครสมาชิก";
+        document.getElementById('authBtn').innerText = isLogin ? "เข้าสู่ระบบ" : "สมัครสมาชิก";
+        document.getElementById('toggleBtn').innerText = isLogin ? "ยังไม่มีบัญชี? สมัครที่นี่" : "มีบัญชีอยู่แล้ว? เข้าสู่ระบบ";
+    }
+
+    async function handleAuth() {
+        const e = document.getElementById('email').value;
+        const p = document.getElementById('password').value;
+        try {
+            if(isLogin) await auth.signInWithEmailAndPassword(e, p);
+            else {
+                const res = await auth.createUserWithEmailAndPassword(e, p);
+                await db.ref('users/' + res.user.uid).set({ email: e, credit: 0 });
+            }
+        } catch(err) { alert(err.message); }
+    }
+
+    function logout() { auth.signOut(); location.reload(); }
+
+    auth.onAuthStateChanged(user => {
+        if(user) {
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('mainSection').classList.remove('hidden');
+            document.getElementById('userAuthNav').classList.remove('hidden');
+            loadData(user.uid);
+        }
+    });
+
+    // --- [DATA LOGIC] ---
+    function loadData(uid) {
+        db.ref('settings').on('value', snap => {
+            if(snap.exists()) shopData = snap.val();
+            document.getElementById('u_price').innerText = shopData.price;
+        });
+        db.ref('users/' + uid).on('value', snap => {
+            if(snap.exists()) document.getElementById('u_credit').innerText = snap.val().credit;
+        });
+        db.ref('stock').on('value', snap => {
+            const d = snap.val();
+            stocks = d ? Object.keys(d).map(k => ({id:k, ...d[k]})) : [];
+        });
+        db.ref('banners').on('value', snap => {
+            const b = snap.val();
+            renderBanners(b);
+        });
+    }
+
+    // --- [BANNER LOGIC] ---
+    function renderBanners(data) {
+        const container = document.getElementById('bannerContainer');
+        const adminList = document.getElementById('adminBannerList');
+        if(!data) {
+            container.innerHTML = `<div class="swiper-slide"><img src="https://via.placeholder.com/1200x400?text=AS+SHOP+PREMIUM" class="w-full h-auto"></div>`;
+            return;
+        }
+        let html = ""; let adminHtml = "";
+        Object.keys(data).forEach(k => {
+            html += `<div class="swiper-slide"><img src="${data[k].url}" class="w-full h-[200px] md:h-[400px] object-cover"></div>`;
+            adminHtml += `<div class="relative group"><img src="${data[k].url}" class="rounded-xl h-20 w-full object-cover border"><button onclick="delBanner('${k}')" class="absolute top-1 right-1 bg-red-500 text-white p-1 rounded-full text-[10px]">ลบ</button></div>`;
+        });
+        container.innerHTML = html;
+        adminList.innerHTML = adminHtml;
+        new Swiper(".mySwiper", { pagination: { el: ".swiper-pagination", clickable: true }, autoplay: { delay: 3000 } });
+    }
+
+    function addBanner() {
+        const url = document.getElementById('bannerUrl').value;
+        if(url) { db.ref('banners').push({ url }); document.getElementById('bannerUrl').value = ""; }
+    }
+    function delBanner(id) { db.ref('banners/' + id).remove(); }
+
+    // --- [SPIN LOGIC] ---
+    async function startSpin() {
+        const uid = auth.currentUser.uid;
+        const userSnap = await db.ref('users/' + uid).get();
+        const credit = userSnap.val().credit;
+
+        if(credit < shopData.price) return alert("เงินไม่พอจ้า!");
+        if(stocks.length === 0) return alert("ของหมดคลัง!");
+
+        document.getElementById('spinBtn').disabled = true;
+        document.getElementById('wheel').classList.add('spin-anim');
+
+        await db.ref('users/' + uid + '/credit').set(credit - shopData.price);
+
+        setTimeout(() => {
+            document.getElementById('wheel').classList.remove('spin-anim');
+            const total = stocks.reduce((s, a) => s + Number(a.chance), 0);
+            let ran = Math.random() * total;
+            let win = stocks[0];
+            for(const s of stocks) { if(ran < s.chance) { win = s; break; } ran -= s.chance; }
+            document.getElementById('winData').innerText = win.data;
+            document.getElementById('resultBox').classList.remove('hidden');
+            document.getElementById('spinBtn').disabled = false;
+        }, 2000);
+    }
+
+    // --- [ADMIN LOGIC] ---
+    function openAdmin() {
+        const p = prompt("รหัส Admin:");
+        if(p === shopData.adminPass) {
+            document.getElementById('adminSide').classList.remove('hidden');
+            loadAllUsers();
+        } else alert("รหัสผิด!");
+    }
+    function closeAdmin() { document.getElementById('adminSide').classList.add('hidden'); }
+
+    function loadAllUsers() {
+        db.ref('users').on('value', snap => {
+            const users = snap.val();
+            document.getElementById('adminUserList').innerHTML = Object.keys(users).map(k => `
+                <tr>
+                    <td class="py-4 text-sm font-bold">${users[k].email}</td>
+                    <td class="py-4 text-blue-600 font-bold">${users[k].credit} ฿</td>
+                    <td class="py-4 text-right">
+                        <button onclick="addCredit('${k}', 100)" class="bg-blue-50 text-blue-600 px-3 py-1 rounded-lg text-xs">+100</button>
+                        <button onclick="addCredit('${k}', -100)" class="bg-red-50 text-red-600 px-3 py-1 rounded-lg text-xs">-100</button>
+                    </td>
+                </tr>
+            `).join('');
+        });
+    }
+
+    function addCredit(uid, amt) { db.ref('users/' + uid + '/credit').transaction(c => (c || 0) + amt); }
+    function addStock() {
+        const d = document.getElementById('newAcc').value;
+        const c = document.getElementById('newChance').value;
+        if(d && c) db.ref('stock').push({ data: d, chance: Number(c) });
+    }
+    function saveSettings() {
+        const p = document.getElementById('setPrice').value;
+        const ps = document.getElementById('setPass').value;
+        db.ref('settings').set({ price: Number(p), adminPass: ps });
+        alert("บันทึกแล้ว!");
+    }
+</script>
+</body>
+</html>
